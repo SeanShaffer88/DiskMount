@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "DiskMount"
+version = "1.0.0"
+description = "Small, fast, CLI-first virtual-disk image manager: create image files, keep a registry, and write ready-to-run mount scripts."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Sean Shaffer"}]
+keywords = ["disk-image", "vhd", "imdisk", "cli"]
+dependencies = []
+
+[project.scripts]
+diskmount = "diskmount.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["diskmount*"]

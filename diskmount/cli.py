@@ -39,8 +39,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name", help="image name")
     p.add_argument("--os", choices=["windows", "linux", "macos"], default=None,
                    help="target OS (default: detected)")
-    p.add_argument("--letter", default="R",
-                   help="Windows drive letter (default: R)")
+    p.add_argument("--letter", default=None,
+                   help="ImDisk drive letter (default: R)")
+    p.add_argument("--native-vhd", action="store_true",
+                   help="write Windows read-only PowerShell scripts for a fixed VHD")
     p.set_defaults(handler=script.run)
 
     p = sub.add_parser("remove", parents=[common],

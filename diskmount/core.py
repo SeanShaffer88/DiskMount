@@ -58,7 +58,7 @@ def save_registry(store: Path, registry: dict) -> None:
 
 
 def validate_name(name: str) -> str:
-    if not name or not NAME_RE.match(name):
+    if not name or not NAME_RE.fullmatch(name):
         raise DiskMountError(
             "bad image name: use letters, digits, hyphen, underscore; "
             "start with a letter"

@@ -15,7 +15,7 @@ from diskmount.core import (
 )
 from diskmount.errors import DiskMountError
 
-SCRIPT_SUFFIXES = ("-mount.bat", "-unmount.bat", "-mount.sh", "-unmount.sh")
+SCRIPT_SUFFIXES = ("-mount.bat", "-unmount.bat", "-mount.sh", "-unmount.sh", "-mount.ps1", "-unmount.ps1")
 
 
 def run(args) -> str:

@@ -6,7 +6,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        host: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.host }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,3 +21,19 @@ jobs:
           pip install -e ".[dev]"
       - name: Run tests
         run: python -m pytest
+
+      - name: Parse generated native Windows scripts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:DISKMOUNT_DIR = Join-Path $env:RUNNER_TEMP "diskmount-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          python -m diskmount create synthetic --size 1 --format vhd
+          python -m diskmount script synthetic --os windows --native-vhd
+          foreach ($script in Get-ChildItem -LiteralPath $env:DISKMOUNT_DIR -Filter '*.ps1') {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { throw $errors[0] }
+          }

@@ -49,7 +49,13 @@ diskmount script scratch
 diskmount script scratch --os windows --letter R
 diskmount script scratch --os linux
 diskmount script scratch --os macos
+diskmount script vm-disk --os windows --native-vhd
 ```
+
+Use --native-vhd on Windows 11 with a fixed VHD to generate PowerShell
+scripts instead of using ImDisk. The mount is read-only and assigns no
+drive letter. The scripts act on the named VHD next to them and may need
+administrator privileges. Generating scripts does not mount anything.
 
 Writes two files next to the image, `<name>-mount` and `<name>-unmount`, for the detected OS (or the `--os` you pass), and prints their paths and contents:
 

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -37,7 +41,29 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          archive="DiskMount-$tag.zip"
+          expected="$(git rev-parse HEAD)"
+          resolved="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
+          test "$resolved" = "$expected"
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+          if gh api --include "repos/$GITHUB_REPOSITORY/releases/tags/$tag" >"$response" 2>&1; then
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" |
+              jq -e --arg tag "$tag" --arg archive "$archive" '
+                .tag_name == $tag and (.draft | not) and
+                ([.assets[] | select(.name == $archive and .state == "uploaded" and .size > 0 and
+                  ((.digest // "") | test("^sha256:[0-9a-f]{64}$")))] | length == 1)' >/dev/null
+            echo "Release $tag already has its published archive. Leaving it unchanged."
+            exit 0
+          fi
+          if ! grep -Eq '^HTTP/[0-9.]+ 404([[:space:]]|$)' "$response"; then
+            echo "Cannot confirm the release is absent. No changes made." >&2
+            exit 1
+          fi
+          gh release create "${GITHUB_REF_NAME}" --verify-tag \
             "DiskMount-${GITHUB_REF_NAME}.zip" dist/* \
             --title "${GITHUB_REF_NAME}" \
             --notes-file release-notes.md

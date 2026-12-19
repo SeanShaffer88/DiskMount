@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "DiskMount"
-version = "1.0.0"
+version = "1.1.0"
 description = "Small, fast, CLI-first virtual-disk image manager: create image files, keep a registry, and write ready-to-run mount scripts."
 readme = "README.md"
 requires-python = ">=3.10"

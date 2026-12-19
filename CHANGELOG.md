@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
+### Added
+- Optional native Windows read-only VHD mount and exact-path detach scripts through --native-vhd, without ImDisk or an assigned drive letter.
+
+### Fixed
+- Validate script drive letters, file names and paths; refuse linked image files.
+- Re-running a release leaves its published archive untouched.
+
+### Verified
+- Exact generated scripts mounted and detached a 64 MiB test VHD in an isolated Windows 11 VM without changing its file hash.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

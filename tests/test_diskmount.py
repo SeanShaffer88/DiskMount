@@ -164,7 +164,8 @@ def test_script_linux(store: Path):
     assert "umount" in unmount_text and "losetup -d" in unmount_text
     for script_file in (mount, unmount):
         assert os.access(script_file, os.X_OK)
-        assert script_file.stat().st_mode & stat.S_IXUSR
+        if os.name != "nt":
+            assert script_file.stat().st_mode & stat.S_IXUSR
 
 
 def test_script_macos(store: Path):
@@ -175,6 +176,35 @@ def test_script_macos(store: Path):
     assert "hdiutil attach" in mount.read_text(encoding="utf-8")
     assert "hdiutil detach" in unmount.read_text(encoding="utf-8")
     assert os.access(mount, os.X_OK)
+
+
+def test_native_windows_vhd_is_read_only_and_named_for_the_exact_image(store: Path):
+    assert cli.main(["create", "owned-vhd", "--size", "1", "--format", "vhd"]) == 0
+    assert cli.main(["script", "owned-vhd", "--os", "windows", "--native-vhd"]) == 0
+    mount = (store / "owned-vhd-mount.ps1").read_text(encoding="utf-8")
+    dismount = (store / "owned-vhd-unmount.ps1").read_text(encoding="utf-8")
+    assert "Join-Path $PSScriptRoot 'owned-vhd.vhd'" in mount and "-Access ReadOnly -NoDriveLetter" in mount
+    assert "Dismount-DiskImage -ImagePath $image" in dismount
+    assert "-PassThru" not in dismount
+    assert cli.main(["script", "owned-vhd", "--os", "linux", "--native-vhd"]) == 1
+    assert cli.main(["script", "owned-vhd", "--os", "windows", "--native-vhd", "--letter", "R"]) == 1
+    assert cli.main(["remove", "owned-vhd", "--yes"]) == 0
+    assert not (store / "owned-vhd-mount.ps1").exists()
+
+
+def test_invalid_windows_drive_letter_does_not_write_scripts(store: Path):
+    assert cli.main(["create", "win", "--size", "1"]) == 0
+    assert cli.main(["script", "win", "--os", "windows", "--letter", "invalid"]) == 1
+    assert not (store / "win-mount.bat").exists()
+
+
+def test_script_rejects_a_registry_file_outside_the_store(store: Path):
+    assert cli.main(["create", "owned", "--size", "1"]) == 0
+    records = registry(store)
+    records["owned"]["file"] = "../other.img"
+    (store / "images.json").write_text(json.dumps(records), encoding="utf-8")
+    assert cli.main(["script", "owned", "--os", "windows"]) == 1
+    assert not (store / "owned-mount.bat").exists()
 
 
 def test_script_unknown_image(store: Path):
